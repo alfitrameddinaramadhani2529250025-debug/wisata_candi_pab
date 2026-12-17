@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wisata_candi/data/wisata_candi.dart';
 import 'package:wisata_candi/models/candi.dart';
+import 'package:wisata_candi/screens/details_screen.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -72,6 +73,12 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                   title: Text(candi.name),
                   subtitle: Text(candi.location),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DetailScreen(candi: candi),
+                    ),
+                  ),
                 );
               },
             ),
