@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:wisata_candi/data/auth_service.dart';
-import 'package:wisata_candi/data/wisata_candi.dart';
-import 'package:wisata_candi/screens/details_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../data/candi_data.dart';
+import '../models/candi.dart';
+import '../widgets/item_card.dart';
 
 class FavoriteScreen extends StatefulWidget {
   const FavoriteScreen({super.key});
@@ -11,47 +12,64 @@ class FavoriteScreen extends StatefulWidget {
 }
 
 class _FavoriteScreenState extends State<FavoriteScreen> {
+  List<Candi> favoriteList = [];
+
+  // TODO: 1. Mengambil data candi yang difavoritkan
+  Future<void> loadFavorite() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    List<Candi> favorites = [];
+
+    for (final candi in candiList) {
+      final isFavorite = prefs.getBool('favorite_${candi.name}') ?? false;
+
+      if (isFavorite) {
+        favorites.add(candi);
+      }
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      favoriteList = favorites;
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    loadFavorite();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final favorites =
-        candiList.where((c) => AuthService.isFavorite(c.name)).toList();
-
     return Scaffold(
       appBar: AppBar(title: const Text('Candi Favorit')),
-      body: favorites.isEmpty
-          ? const Center(child: Text('Belum ada candi favorit'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: favorites.length,
-              itemBuilder: (context, index) {
-                final candi = favorites[index];
-                return Card(
-                  color: Colors.deepPurple.shade50,
-                  margin: const EdgeInsets.only(bottom: 8),
-                  clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.asset(
-                        candi.imageAsset,
-                        width: 60,
-                        height: 60,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    title: Text(
-                      candi.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text(candi.location),
-                    // Setelah kembali dari Detail, muat ulang daftar.
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => DetailScreen(candi: candi),
-                      ),
-                    ).then((_) => setState(() {})),
+      body: favoriteList.isEmpty
+          ? const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.favorite_border, size: 70, color: Colors.grey),
+                  SizedBox(height: 16),
+                  Text(
+                    'Belum ada candi favorit',
+                    style: TextStyle(fontSize: 16, color: Colors.grey),
                   ),
+                ],
+              ),
+            )
+          : GridView.builder(
+              padding: const EdgeInsets.all(8),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+              ),
+              itemCount: favoriteList.length,
+              itemBuilder: (context, index) {
+                final Candi candi = favoriteList[index];
+                return ItemCard(
+                  candi: candi,
+                  onReturn: loadFavorite,
                 );
               },
             ),
